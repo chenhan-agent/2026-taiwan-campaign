@@ -8,9 +8,8 @@ let currentTileLayer = null;
 
 function initMap() {
   const mapContainer = document.getElementById('leaflet-map');
-  if (!mapContainer || leafletMap) return;
+  if (!mapContainer || leafletMap || typeof L === 'undefined') return;
 
-  // Center around Central Taiwan
   leafletMap = L.map('leaflet-map', {
     zoomControl: true,
     scrollWheelZoom: false
@@ -21,7 +20,7 @@ function initMap() {
 }
 
 function updateTileLayer() {
-  if (!leafletMap) return;
+  if (!leafletMap || typeof L === 'undefined') return;
 
   const isDark = document.documentElement.classList.contains('dark');
   const tileUrl = isDark
@@ -40,6 +39,7 @@ function updateTileLayer() {
 }
 
 function updateMapMarkers(events) {
+  if (typeof L === 'undefined') return;
   if (!leafletMap) {
     initMap();
   }
@@ -59,8 +59,16 @@ function updateMapMarkers(events) {
       const partyStyle = PARTY_COLORS[evt.party] || PARTY_COLORS['無黨籍'];
       const partyColor = partyStyle.hex || '#3b82f6';
       const gradient = partyStyle.gradient || `linear-gradient(135deg, ${partyColor}, #60a5fa)`;
-      
-      // Custom Sleek Gradient Pin Icon
+      const partyCls = typeof getPartyClass === 'function' ? getPartyClass(evt.party) : 'party-ind';
+      const safeName = typeof escapeHTML === 'function' ? escapeHTML(evt.candidateName) : evt.candidateName;
+      const safeTitle = typeof escapeHTML === 'function' ? escapeHTML(evt.title) : evt.title;
+      const safeParty = typeof escapeHTML === 'function' ? escapeHTML(evt.party) : evt.party;
+      const safeType = typeof escapeHTML === 'function' ? escapeHTML(evt.type) : evt.type;
+      const safeDate = typeof escapeHTML === 'function' ? escapeHTML(evt.date) : evt.date;
+      const safeTime = typeof escapeHTML === 'function' ? escapeHTML(evt.time) : evt.time;
+      const safeLoc = typeof escapeHTML === 'function' ? escapeHTML(evt.locationName) : evt.locationName;
+      const safeId = typeof escapeHTML === 'function' ? escapeHTML(evt.id) : evt.id;
+
       const customIcon = L.divIcon({
         className: 'custom-map-pin',
         html: `
@@ -76,16 +84,15 @@ function updateMapMarkers(events) {
             border: 2px solid #ffffff;
             box-shadow: 0 4px 12px rgba(0,0,0,0.35);
             cursor: pointer;
-            transition: transform 0.2s ease;
           ">
             <span style="
               transform: rotate(45deg);
-              color: white;
+              color: #ffffff;
               font-size: 13px;
               font-weight: 900;
               font-family: var(--font-heading), 'Noto Sans TC', sans-serif;
-              text-shadow: 0 1px 2px rgba(0,0,0,0.4);
-            ">${evt.candidateName.substring(0, 1)}</span>
+              text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            ">${safeName.substring(0, 1)}</span>
           </div>
         `,
         iconSize: [32, 32],
@@ -93,24 +100,30 @@ function updateMapMarkers(events) {
         popupAnchor: [0, -32]
       });
 
-      const marker = L.marker([evt.lat, evt.lng], { icon: customIcon });
+      const marker = L.marker([evt.lat, evt.lng], {
+        icon: customIcon,
+        title: `${evt.candidateName} - ${evt.title}`
+      });
 
       const popupContent = `
         <div class="map-popup-card">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:6px;">
-            <span class="party-badge" style="color: ${partyStyle.hex}; border-color: ${partyStyle.hex}; background: ${partyStyle.bg}; font-size:11px; padding:2px 6px;">${evt.party}</span>
-            <span class="type-badge" style="font-size:11px; padding:2px 6px;">${evt.type}</span>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+            <span class="party-badge ${partyCls}">${safeParty}</span>
+            <span class="type-badge">${safeType}</span>
           </div>
-          <h4 style="margin: 4px 0 6px; font-size:13px; font-weight:800;">${evt.candidateName}｜${evt.title}</h4>
-          <p style="margin: 4px 0; font-size:12px; color:var(--text-secondary);"><i data-lucide="calendar"></i> ${evt.date} (${getWeekday(evt.date)}) ${evt.time}</p>
-          <p style="margin-bottom: 8px; font-size:12px; color:var(--text-secondary);"><i data-lucide="map-pin"></i> ${evt.locationName}</p>
-          <button class="btn btn-primary btn-sm" style="width: 100%; font-size: 12px; padding: 5px 8px; justify-content: center;" onclick="openEventDetailModal('${evt.id}')">
-            <i data-lucide="eye"></i> 查看詳細與加行事曆
+          <h4>${safeName}｜${safeTitle}</h4>
+          <p><i data-lucide="calendar" aria-hidden="true"></i> ${safeDate} (${getWeekday(evt.date)}) ${safeTime}</p>
+          <p><i data-lucide="map-pin" aria-hidden="true"></i> ${safeLoc}</p>
+          <button type="button" class="btn btn-primary" style="width: 100%; justify-content: center;" data-open-event="${safeId}">
+            <i data-lucide="eye" aria-hidden="true"></i> 看行程詳情與加行事曆
           </button>
         </div>
       `;
 
       marker.bindPopup(popupContent);
+      marker.on('popupopen', () => {
+        if (typeof refreshLucideIcons === 'function') refreshLucideIcons();
+      });
       markersGroup.addLayer(marker);
       bounds.extend([evt.lat, evt.lng]);
 
@@ -122,14 +135,13 @@ function updateMapMarkers(events) {
   });
 
   if (hasTaiwanCoords) {
-    leafletMap.fitBounds(taiwanBounds, { padding: [50, 50], maxZoom: 12 });
+    leafletMap.fitBounds(taiwanBounds, { padding: [40, 40], maxZoom: 12 });
   } else if (hasValidCoords && events.length > 0) {
-    leafletMap.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 });
+    leafletMap.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
   }
 
-  // Refresh icons in Leaflet popups after DOM inserts
   setTimeout(() => {
-    if (window.lucide) lucide.createIcons();
+    if (typeof refreshLucideIcons === 'function') refreshLucideIcons();
   }, 100);
 }
 

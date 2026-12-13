@@ -2,133 +2,160 @@
 <html lang="zh-TW" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>2026 臺灣縣市長選舉 | 競選行程與造勢活動地圖 ElectCalendar TW</title>
   <meta name="description" content="全台 22 縣市長參選人競選行程、造勢大會、掃街拜票與政見發表會情報地圖，專為選民打造的一站式靜態行程查詢平台。">
-  
+
+  <!-- Zero-FOUC theme & text-scale restoration before first paint -->
+  <script>
+    (function () {
+      try {
+        var theme = localStorage.getItem('elect_theme') || 'dark';
+        if (theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+        var scale = parseFloat(localStorage.getItem('elect_scale') || '1');
+        if (scale === 1 || scale === 1.3 || scale === 1.6 || scale === 2) {
+          document.documentElement.style.setProperty('--scale', String(scale));
+          if (scale >= 1.6) {
+            document.documentElement.setAttribute('data-large-scale', 'true');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Fonts & Icons -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
   <!-- Leaflet CSS for Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@latest" defer></script>
 
   <link rel="stylesheet" href="css/styles.css">
 </head>
-<body>
+<body id="top">
+  <a class="skip-link" href="#main-content">跳到主要內容</a>
+
   <div id="app" class="app-container">
-    
+
     <!-- Top Navigation Header -->
     <header class="main-header">
       <div class="header-inner">
-        <div class="brand">
-          <div class="brand-icon">
-            <i data-lucide="vote"></i>
+        <div class="brand-row">
+          <div class="brand">
+            <div class="brand-icon" aria-hidden="true">
+              <i data-lucide="vote"></i>
+            </div>
+            <div class="brand-text">
+              <h1>2026 臺灣縣市長選舉 <span>ElectCalendar TW</span></h1>
+              <p class="sub-title">全台 22 縣市長參選人公開行程與造勢查詢</p>
+            </div>
           </div>
-          <div class="brand-text">
-            <h1>2026 臺灣縣市長選舉 <span>ElectCalendar TW</span></h1>
-            <p class="sub-title">全台 22 縣市長參選人競選行程與造勢地圖</p>
+
+          <div class="header-actions" aria-label="閱讀與顯示設定">
+            <div class="scale-control" role="group" aria-label="文字大小">
+              <span class="control-label">文字大小</span>
+              <div class="scale-pills">
+                <button type="button" class="scale-btn active" data-scale="1" aria-pressed="true">標準</button>
+                <button type="button" class="scale-btn" data-scale="1.3" aria-pressed="false">大</button>
+                <button type="button" class="scale-btn" data-scale="1.6" aria-pressed="false">特大</button>
+                <button type="button" class="scale-btn" data-scale="2" aria-pressed="false">200%</button>
+              </div>
+            </div>
+
+            <button type="button" id="theme-toggle" class="theme-toggle-btn" aria-pressed="true" aria-label="切換深淺色主題">
+              <i data-lucide="sun" class="sun-icon" aria-hidden="true"></i>
+              <i data-lucide="moon" class="moon-icon" aria-hidden="true"></i>
+              <span id="theme-toggle-label">淺色模式</span>
+            </button>
           </div>
         </div>
 
-        <nav class="nav-tabs">
-          <button class="nav-tab active" data-target="tab-schedule">
-            <i data-lucide="calendar-days"></i> 行程列表
+        <nav class="nav-tabs" role="tablist" aria-label="主要功能分頁">
+          <button type="button" id="tab-btn-schedule" class="nav-tab active" role="tab" aria-selected="true" aria-controls="tab-schedule" data-target="tab-schedule">
+            <i data-lucide="calendar-days" aria-hidden="true"></i>
+            <span>行程列表</span>
           </button>
-          <button class="nav-tab" data-target="tab-map">
-            <i data-lucide="map"></i> 縣市長行程地圖
+          <button type="button" id="tab-btn-map" class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-map" data-target="tab-map">
+            <i data-lucide="map" aria-hidden="true"></i>
+            <span>行程地圖</span>
           </button>
-          <button class="nav-tab" data-target="tab-candidates">
-            <i data-lucide="users"></i> 縣市長候選人牆
+          <button type="button" id="tab-btn-candidates" class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-candidates" data-target="tab-candidates">
+            <i data-lucide="users" aria-hidden="true"></i>
+            <span>候選人牆</span>
           </button>
-          <button class="nav-tab" data-target="tab-bookmarks">
-            <i data-lucide="bookmark"></i> 我的關注 <span id="bookmark-count-badge" class="badge">0</span>
+          <button type="button" id="tab-btn-bookmarks" class="nav-tab" role="tab" aria-selected="false" aria-controls="tab-bookmarks" data-target="tab-bookmarks">
+            <i data-lucide="bookmark" aria-hidden="true"></i>
+            <span>我的關注</span>
+            <span id="bookmark-count-badge" class="badge">0</span>
           </button>
         </nav>
-
-        <div class="header-actions">
-          <button id="theme-toggle" class="theme-toggle-btn" aria-label="切換深淺模式">
-            <i data-lucide="sun" class="sun-icon"></i>
-            <i data-lucide="moon" class="moon-icon"></i>
-          </button>
-        </div>
       </div>
     </header>
 
-    <!-- Hero / Stats Banner -->
-    <section class="hero-banner">
+    <!-- Task-First Compact Hero Summary -->
+    <section class="hero-banner" aria-label="選戰行程總覽">
       <div class="hero-content">
-        <div class="hero-badge">
-          <i data-lucide="sparkles"></i> 2026 臺灣百里侯選戰情報中心
-        </div>
-        <h2>2026 臺灣縣市長選舉 · 競選動態與行程指南</h2>
-        <p>全台 22 縣市百里侯候選人最新公開造勢、市場掃街、重大政見發表會與官方社群動態全景匯整。</p>
-        <div class="hero-stats">
-          <div class="stat-item">
-            <div class="stat-icon"><i data-lucide="calendar-days"></i></div>
-            <div class="stat-info">
-              <span class="stat-number" id="stat-total-events">0</span>
-              <span class="stat-label">公開造勢行程</span>
-            </div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-icon"><i data-lucide="users"></i></div>
-            <div class="stat-info">
-              <span class="stat-number" id="stat-total-candidates">0</span>
-              <span class="stat-label">縣市長參選人</span>
-            </div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-icon"><i data-lucide="map-pin"></i></div>
-            <div class="stat-info">
-              <span class="stat-number" id="stat-total-regions">22</span>
-              <span class="stat-label">臺灣縣市涵蓋</span>
-            </div>
-          </div>
-          <div class="stat-item">
-            <div class="stat-icon"><i data-lucide="clock"></i></div>
-            <div class="stat-info">
-              <span class="stat-number" id="hero-countdown-days">78</span>
-              <span class="stat-label">距離 11/28 投票日倒數(天)</span>
-            </div>
-          </div>
+        <div class="hero-text">
+          <h2>查 2026 縣市長造勢與掃街行程</h2>
+          <p class="hero-summary-line">
+            收錄 <strong id="stat-total-events">0</strong> 場公開行程 ·
+            <strong id="stat-total-candidates">0</strong> 位參選人 ·
+            <strong id="stat-total-regions">22</strong> 縣市 ·
+            距 11/28 投票 <strong id="hero-countdown-days">78</strong> 天
+          </p>
         </div>
       </div>
     </section>
 
     <!-- Main Content Body -->
-    <main class="main-content">
-      
-      <!-- Filter Toolbar -->
-      <section class="filter-toolbar card">
+    <main id="main-content" class="main-content" tabindex="-1">
+
+      <!-- Live status announcement for honest feedback -->
+      <div id="status-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Filter Toolbar (shown with schedule & map views) -->
+      <section id="filter-toolbar" class="filter-toolbar card" aria-label="行程搜尋與篩選">
         <div class="search-box">
-          <i data-lucide="search" class="search-icon"></i>
-          <input type="text" id="input-search" placeholder="搜尋縣市長姓名、行政區、造勢場地關鍵字 (例如：蔣萬安、板橋第一運動場、左營舊城)...">
-          <button id="btn-clear-search" class="btn-clear hidden">&times;</button>
+          <label for="input-search" class="sr-only">搜尋縣市長姓名、行政區或造勢場地</label>
+          <i data-lucide="search" class="search-icon" aria-hidden="true"></i>
+          <input type="text" id="input-search" placeholder="搜尋姓名、行政區或場地（例：蔣萬安、板橋第一運動場）">
+          <button type="button" id="btn-clear-search" class="btn-clear hidden" aria-label="清除搜尋">
+            <span aria-hidden="true">&times;</span>
+            <span class="btn-clear-text">清除搜尋</span>
+          </button>
         </div>
 
-        <!-- Quick Region Filter Chips -->
-        <div class="quick-regions">
-          <span class="quick-pill-label"><i data-lucide="compass"></i> 快速切換：</span>
-          <button class="quick-pill active" data-region="all">全台 22 縣市</button>
-          <button class="quick-pill" data-region="臺北市">臺北市</button>
-          <button class="quick-pill" data-region="新北市">新北市</button>
-          <button class="quick-pill" data-region="桃園市">桃園市</button>
-          <button class="quick-pill" data-region="臺中市">臺中市</button>
-          <button class="quick-pill" data-region="臺南市">臺南市</button>
-          <button class="quick-pill" data-region="高雄市">高雄市</button>
-          <button class="quick-pill" data-region="基隆市">基隆市</button>
-          <button class="quick-pill" data-region="新竹市">新竹市</button>
-          <button class="quick-pill" data-region="宜蘭縣">宜蘭縣</button>
+        <!-- Quick Region Filter Chips & Mobile Advanced Filter Toggle -->
+        <div class="quick-regions-row">
+          <div class="quick-regions" role="group" aria-label="快速切換縣市">
+            <span class="quick-pill-label"><i data-lucide="compass" aria-hidden="true"></i> 快速切換：</span>
+            <button type="button" class="quick-pill active" data-region="all" aria-pressed="true">全台 22 縣市</button>
+            <button type="button" class="quick-pill" data-region="臺北市" aria-pressed="false">臺北市</button>
+            <button type="button" class="quick-pill" data-region="新北市" aria-pressed="false">新北市</button>
+            <button type="button" class="quick-pill" data-region="桃園市" aria-pressed="false">桃園市</button>
+            <button type="button" class="quick-pill" data-region="臺中市" aria-pressed="false">臺中市</button>
+            <button type="button" class="quick-pill" data-region="臺南市" aria-pressed="false">臺南市</button>
+            <button type="button" class="quick-pill" data-region="高雄市" aria-pressed="false">高雄市</button>
+            <button type="button" class="quick-pill" data-region="基隆市" aria-pressed="false">基隆市</button>
+            <button type="button" class="quick-pill" data-region="新竹市" aria-pressed="false">新竹市</button>
+            <button type="button" class="quick-pill" data-region="宜蘭縣" aria-pressed="false">宜蘭縣</button>
+          </div>
+          <button type="button" id="btn-toggle-advanced" class="btn btn-outline advanced-toggle-btn" aria-expanded="false" aria-controls="filter-controls">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+            <span>進階篩選</span>
+          </button>
         </div>
 
-        <div class="filter-controls">
-          <!-- Region Filter (Full 22 Counties & Cities) -->
+        <div id="filter-controls" class="filter-controls">
           <div class="filter-group">
-            <label for="select-region"><i data-lucide="map"></i> 縣市選擇 (22縣市)</label>
+            <label for="select-region"><i data-lucide="map" aria-hidden="true"></i> 縣市選擇 (22縣市)</label>
             <select id="select-region">
               <option value="all">全台 22 縣市</option>
               <optgroup label="── 直轄市 (六都) ──">
@@ -166,9 +193,8 @@
             </select>
           </div>
 
-          <!-- Party Filter -->
           <div class="filter-group">
-            <label for="select-party"><i data-lucide="flag"></i> 提名/推薦政黨</label>
+            <label for="select-party"><i data-lucide="flag" aria-hidden="true"></i> 提名／推薦政黨</label>
             <select id="select-party">
               <option value="all">不限政黨</option>
               <option value="民主進步黨">民主進步黨</option>
@@ -179,9 +205,8 @@
             </select>
           </div>
 
-          <!-- Event Type Filter -->
           <div class="filter-group">
-            <label for="select-type"><i data-lucide="tag"></i> 造勢活動類型</label>
+            <label for="select-type"><i data-lucide="tag" aria-hidden="true"></i> 造勢活動類型</label>
             <select id="select-type">
               <option value="all">所有活動類型</option>
               <option value="造勢大會">大型造勢晚會</option>
@@ -193,9 +218,8 @@
             </select>
           </div>
 
-          <!-- Date Filter -->
           <div class="filter-group">
-            <label for="select-date"><i data-lucide="calendar-days"></i> 行程狀態與日期</label>
+            <label for="select-date"><i data-lucide="calendar-days" aria-hidden="true"></i> 行程狀態與日期</label>
             <select id="select-date">
               <option value="all">全部行程與造勢實錄</option>
               <option value="upcoming">即將舉行 / 預定行程</option>
@@ -205,20 +229,20 @@
             </select>
           </div>
 
-          <button id="btn-reset-filters" class="btn btn-outline">
-            <i data-lucide="rotate-ccw"></i> 重置條件
+          <button type="button" id="btn-reset-filters" class="btn btn-outline btn-reset">
+            <i data-lucide="rotate-ccw" aria-hidden="true"></i> 重置條件
           </button>
         </div>
       </section>
 
       <!-- TAB 1: Schedule List View -->
-      <section id="tab-schedule" class="tab-pane active">
+      <section id="tab-schedule" class="tab-pane active" role="tabpanel" aria-labelledby="tab-btn-schedule">
         <div class="pane-header">
           <div class="results-info">
-            <h3>縣市長競選行程 <span id="result-count" class="count-badge">0 項結果</span></h3>
+            <h3>縣市長競選行程 <span id="result-count" class="count-badge">0 場行程</span></h3>
           </div>
           <div class="view-sorter">
-            <label for="select-sort">排序：</label>
+            <label for="select-sort">排序方式：</label>
             <select id="select-sort">
               <option value="date-desc" selected>日期由新到舊 (最新在前)</option>
               <option value="date-asc">時序推進 (由舊到新)</option>
@@ -232,26 +256,26 @@
         </div>
 
         <div id="no-events-placeholder" class="empty-state hidden">
-          <i data-lucide="calendar-x" class="empty-icon"></i>
+          <i data-lucide="calendar-x" class="empty-icon" aria-hidden="true"></i>
           <h4>查無符合條件的縣市長行程</h4>
           <p>請調整縣市選擇、搜尋關鍵字或點擊重置條件。</p>
-          <button class="btn btn-primary" onclick="resetAllFilters()">重置所有條件</button>
+          <button type="button" id="btn-empty-reset" class="btn btn-primary">重置所有條件</button>
         </div>
       </section>
 
       <!-- TAB 2: Interactive Map View -->
-      <section id="tab-map" class="tab-pane">
+      <section id="tab-map" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-map" hidden>
         <div class="map-wrapper card">
           <div class="map-bar">
             <div class="map-bar-info">
-              <i data-lucide="map-pin"></i> 全台 22 縣市候選人造勢地點地圖 (標籤顏色代表政黨色彩)
+              <i data-lucide="map-pin" aria-hidden="true"></i> 全台 22 縣市候選人造勢地點地圖（圓點與字標皆代表政黨）
             </div>
-            <div class="map-legend">
-              <span class="legend-item"><span class="dot party-dpp"></span> 民進黨</span>
-              <span class="legend-item"><span class="dot party-kmt"></span> 國民黨</span>
-              <span class="legend-item"><span class="dot party-tpp"></span> 民眾黨</span>
-              <span class="legend-item"><span class="dot party-npp"></span> 時代力量</span>
-              <span class="legend-item"><span class="dot party-ind"></span> 無黨籍</span>
+            <div class="map-legend" aria-label="政黨圖例">
+              <span class="legend-item"><span class="dot party-dpp" aria-hidden="true"></span> 民進黨</span>
+              <span class="legend-item"><span class="dot party-kmt" aria-hidden="true"></span> 國民黨</span>
+              <span class="legend-item"><span class="dot party-tpp" aria-hidden="true"></span> 民眾黨</span>
+              <span class="legend-item"><span class="dot party-npp" aria-hidden="true"></span> 時代力量</span>
+              <span class="legend-item"><span class="dot party-ind" aria-hidden="true"></span> 無黨籍</span>
             </div>
           </div>
           <div id="leaflet-map" class="map-container"></div>
@@ -259,10 +283,12 @@
       </section>
 
       <!-- TAB 3: Candidate Roster -->
-      <section id="tab-candidates" class="tab-pane">
+      <section id="tab-candidates" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-candidates" hidden>
         <div class="pane-header">
-          <h3>22 縣市長參選人牆</h3>
-          <p>瀏覽各縣市擬參選人/提名人簡介、核心政見、官方 FB / IG 社群傳送門與競選行程統計</p>
+          <div>
+            <h3>22 縣市長參選人牆</h3>
+            <p class="pane-desc">瀏覽各縣市擬參選人簡介、核心政見、官方社群傳送門與公開行程統計</p>
+          </div>
         </div>
         <div id="candidates-grid" class="candidates-grid">
           <!-- Dynamically populated -->
@@ -270,18 +296,21 @@
       </section>
 
       <!-- TAB 4: Bookmarks / My Favorites -->
-      <section id="tab-bookmarks" class="tab-pane">
+      <section id="tab-bookmarks" class="tab-pane" role="tabpanel" aria-labelledby="tab-btn-bookmarks" hidden>
         <div class="pane-header">
-          <h3>我的關注縣市長行程</h3>
-          <p>您收藏的造勢活動行程，自動儲存於您的瀏覽器中以便隨時對照或參與。</p>
+          <div>
+            <h3>我的關注縣市長行程</h3>
+            <p class="pane-desc">您收藏的造勢活動行程，將儲存於本機瀏覽器中以便隨時查閱。</p>
+          </div>
         </div>
         <div id="bookmarks-grid" class="events-grid">
           <!-- Dynamically populated -->
         </div>
         <div id="no-bookmarks-placeholder" class="empty-state">
-          <i data-lucide="bookmark-x" class="empty-icon"></i>
+          <i data-lucide="bookmark-x" class="empty-icon" aria-hidden="true"></i>
           <h4>目前尚未關注任何縣市長行程</h4>
-          <p>在行程卡片點擊「關注行程」按鈕即可將感興趣的造勢加入此區！</p>
+          <p>在行程卡片點擊「關注行程」即可將感興趣的造勢加入這裡。</p>
+          <button type="button" id="btn-bookmarks-browse" class="btn btn-primary">回到行程列表</button>
         </div>
       </section>
 
@@ -291,7 +320,7 @@
     <footer class="main-footer">
       <div class="footer-inner">
         <div class="footer-col">
-          <h4><i data-lucide="vote"></i> 2026 臺灣縣市長選舉行程網</h4>
+          <h4><i data-lucide="vote" aria-hidden="true"></i> 2026 臺灣縣市長選舉行程網</h4>
           <p>專為臺灣選民打造的百里侯大選公開競選行程匯整網。秉持資訊透明、公正公開原則。</p>
         </div>
         <div class="footer-col">
@@ -299,7 +328,7 @@
           <ul>
             <li>22 縣市造勢地圖即時熱點</li>
             <li>一鍵加入 Google 行事曆通知</li>
-            <li>候選人官方 FB / IG 社群連結</li>
+            <li>候選人官方 FB / IG / Threads 連結</li>
           </ul>
         </div>
         <div class="footer-col">
@@ -312,17 +341,36 @@
       </div>
     </footer>
 
-    <!-- Event Detail Modal -->
-    <div id="modal-event-detail" class="modal-overlay hidden">
-      <div class="modal-card card">
-        <button class="modal-close">&times;</button>
+  </div>
+
+  <!-- Back to top button -->
+  <button type="button" id="btn-back-to-top" class="back-to-top hidden" aria-label="回到頂部">
+    <i data-lucide="arrow-up" aria-hidden="true"></i>
+    <span>回到頂部</span>
+  </button>
+
+  <!-- Toast feedback -->
+  <div id="action-toast" class="action-toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Event Detail Modal (Unified Single Scroll + Slim Sticky Close Bar) -->
+  <div id="modal-event-detail" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-event-title">
+    <div class="modal-card card" tabindex="-1">
+      <div class="modal-sticky-bar">
+        <span class="modal-bar-title">行程詳情</span>
+        <button type="button" id="modal-close-btn" class="modal-close" aria-label="關閉詳情視窗">
+          <span aria-hidden="true">&times;</span>
+          <span>關閉</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
         <div class="modal-header">
           <span id="modal-party-badge" class="party-badge">黨派</span>
           <span id="modal-event-type" class="type-badge">活動類型</span>
-          <span id="modal-verified-badge" class="status-badge">官方認證</span>
+          <span id="modal-verified-badge" class="status-badge">行程狀態</span>
         </div>
         <h3 id="modal-event-title" class="modal-title">活動名稱</h3>
-        
+
         <div class="modal-candidate-info">
           <div class="modal-avatar" id="modal-candidate-avatar"></div>
           <div>
@@ -333,14 +381,14 @@
 
         <div class="modal-details-list">
           <div class="detail-row">
-            <i data-lucide="calendar"></i>
+            <i data-lucide="calendar" aria-hidden="true"></i>
             <div>
               <strong>活動日期與時間</strong>
               <p id="modal-event-time">2026-09-12 (六) 18:30 - 21:00</p>
             </div>
           </div>
           <div class="detail-row">
-            <i data-lucide="map-pin"></i>
+            <i data-lucide="map-pin" aria-hidden="true"></i>
             <div>
               <strong>造勢地點與詳細地址</strong>
               <p id="modal-event-location">場地名稱</p>
@@ -348,32 +396,31 @@
             </div>
           </div>
           <div class="detail-row">
-            <i data-lucide="file-text"></i>
+            <i data-lucide="file-text" aria-hidden="true"></i>
             <div>
               <strong>造勢主題與焦點說明</strong>
               <p id="modal-event-desc">說明內容...</p>
             </div>
           </div>
           <div class="detail-row" id="modal-source-row">
-            <i data-lucide="external-link"></i>
+            <i data-lucide="external-link" aria-hidden="true"></i>
             <div>
               <strong>情報來源與原文出處</strong>
-              <p><a id="modal-event-source" href="#" target="_blank" rel="noopener" class="source-link-modal"><i data-lucide="link-2"></i> 檢視來源報導 / 官方公告</a></p>
+              <p><a id="modal-event-source" href="#" target="_blank" rel="noopener" class="source-link-modal"><i data-lucide="link-2" aria-hidden="true"></i> 檢視來源報導／官方公告</a></p>
             </div>
           </div>
         </div>
 
         <div class="modal-actions">
-          <a id="btn-add-gcal" href="#" target="_blank" class="btn btn-primary">
-            <i data-lucide="calendar-plus"></i> 一鍵加入 Google 行事曆
+          <a id="btn-add-gcal" href="#" target="_blank" rel="noopener" class="btn btn-primary">
+            <i data-lucide="calendar-plus" aria-hidden="true"></i> 加入 Google 行事曆
           </a>
-          <button id="btn-modal-bookmark" class="btn btn-outline">
-            <i data-lucide="bookmark"></i> 關注此行程
+          <button type="button" id="btn-modal-bookmark" class="btn btn-outline" aria-pressed="false">
+            <i data-lucide="bookmark" aria-hidden="true"></i> 關注行程
           </button>
         </div>
       </div>
     </div>
-
   </div>
 
   <!-- Leaflet JS -->
