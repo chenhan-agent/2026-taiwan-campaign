@@ -1,6 +1,6 @@
 /**
  * 2026 臺灣縣市長選舉 | 主應用程式邏輯 (App Logic)
- * 對齊通用網頁可讀性與易用性設計指南（鍵盤焦點維持、Modal Focus Trap、100-200% 縮放與誠實回饋）
+ * 對齊 WCAG 2.2 AA 與可讀性指南（鍵盤焦點維持、Modal Focus Trap、200% 縮放與誠實回饋）
  */
 
 const PARTY_CLASS_MAP = {
@@ -9,14 +9,6 @@ const PARTY_CLASS_MAP = {
   '台灣民眾黨': 'party-tpp',
   '時代力量': 'party-npp',
   '無黨籍': 'party-ind'
-};
-
-const VALID_SCALES = [1, 1.3, 1.6, 2];
-const SCALE_LABELS = {
-  '1': '標準 (100%)',
-  '1.3': '大 (130%)',
-  '1.6': '特大 (160%)',
-  '2': '最大 (200%)'
 };
 
 let allEvents = [...EVENTS_DATA];
@@ -35,13 +27,11 @@ try {
 
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
-  initScaleControls();
   initNavTabs();
   initFilterListeners();
   initQuickRegionPills();
   initCardDelegation();
   initModals();
-  initBackToTop();
 
   updateStats();
   renderEvents();
@@ -141,51 +131,6 @@ function initTheme() {
       updateTileLayer();
     }
     announceStatus(isDark ? '已切換為深色模式' : '已切換為淺色模式');
-  });
-}
-
-/* --- Text Scale Switcher (100% / 130% / 160% / 200%) --- */
-function applyScale(scaleValue, announce = false) {
-  const num = parseFloat(scaleValue);
-  const valid = VALID_SCALES.includes(num) ? num : 1;
-  document.documentElement.style.setProperty('--scale', String(valid));
-  if (valid >= 1.6) {
-    document.documentElement.setAttribute('data-large-scale', 'true');
-  } else {
-    document.documentElement.removeAttribute('data-large-scale');
-  }
-
-  try {
-    localStorage.setItem('elect_scale', String(valid));
-  } catch (e) {}
-
-  document.querySelectorAll('.scale-btn').forEach(btn => {
-    const active = parseFloat(btn.getAttribute('data-scale')) === valid;
-    btn.classList.toggle('active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-
-  if (typeof resizeMap === 'function') {
-    resizeMap();
-  }
-
-  if (announce) {
-    announceStatus(`文字大小已調整為 ${SCALE_LABELS[String(valid)] || `${valid * 100}%`}`);
-  }
-}
-
-function initScaleControls() {
-  let savedScale = 1;
-  try {
-    const parsed = parseFloat(localStorage.getItem('elect_scale') || '1');
-    if (VALID_SCALES.includes(parsed)) savedScale = parsed;
-  } catch (e) {}
-  applyScale(savedScale, false);
-
-  document.querySelectorAll('.scale-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      applyScale(btn.getAttribute('data-scale'), true);
-    });
   });
 }
 
@@ -910,25 +855,6 @@ function closeEventDetailModal() {
     }
   }
   lastModalTrigger = null;
-}
-
-/* --- Back to Top --- */
-function initBackToTop() {
-  const btn = document.getElementById('btn-back-to-top');
-  if (!btn) return;
-
-  const updateVisibility = () => {
-    btn.classList.toggle('hidden', window.scrollY < 360);
-  };
-  window.addEventListener('scroll', updateVisibility, { passive: true });
-  updateVisibility();
-
-  btn.addEventListener('click', () => {
-    const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-    const skip = document.querySelector('.skip-link');
-    if (skip) skip.focus();
-  });
 }
 
 function generateGoogleCalendarUrl(evt) {

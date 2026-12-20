@@ -4,9 +4,7 @@
    ========================================================================== */
 
 :root {
-  --scale: 1;
-
-  /* 4-Step Universal Type Scale */
+  /* 4-Role Universal Type Scale (scales naturally with browser 100%-200% zoom) */
   --t-display: 1.5rem;
   --t-title: 1.1875rem;
   --t-body: 1rem;
@@ -121,7 +119,7 @@
 }
 
 html {
-  font-size: calc(100% * var(--scale));
+  font-size: 100%;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   overflow-x: clip;
@@ -297,62 +295,12 @@ button, input, select, textarea {
   color: var(--text-muted);
 }
 
-/* Header Controls: Text Scale + Theme Toggle */
+/* Header Controls: Theme Toggle */
 .header-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-
-.scale-control {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  background: var(--bg-chrome);
-  padding: 0.25rem 0.45rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-}
-
-.control-label {
-  font-size: var(--t-meta);
-  font-weight: 700;
-  color: var(--text-secondary);
-  padding-inline: 0.25rem;
-}
-
-.scale-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-.scale-btn {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0.35rem 0.65rem;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  border-radius: var(--radius-xs);
-  font-size: var(--t-meta);
-  font-weight: 700;
-  cursor: pointer;
-  transition: var(--transition);
-}
-
-.scale-btn:hover {
-  background: var(--bg-chrome-hover);
-  color: var(--text-primary);
-}
-
-.scale-btn.active {
-  background: var(--bg-surface);
-  color: var(--text-primary);
-  border-color: var(--border-control);
-  box-shadow: var(--shadow-sm);
 }
 
 .theme-toggle-btn {
@@ -700,7 +648,7 @@ button, input, select, textarea {
 
 .filter-controls {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 0.75rem;
   align-items: end;
 }
@@ -890,7 +838,7 @@ button, input, select, textarea {
 .events-grid,
 .candidates-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 1rem;
 }
 
@@ -1527,36 +1475,11 @@ button, input, select, textarea {
   flex: 1 1 200px;
 }
 
-/* --- Back to Top & Action Toast --- */
-.back-to-top {
-  position: fixed;
-  right: 1rem;
-  bottom: 1rem;
-  z-index: 1500;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--radius-full);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  border: 1.5px solid var(--border-control);
-  box-shadow: var(--shadow-md);
-  font-size: var(--t-meta);
-  font-weight: 800;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  cursor: pointer;
-}
-
-.back-to-top:hover {
-  background: var(--bg-chrome);
-}
-
+/* --- Action Toast --- */
 .action-toast {
   position: fixed;
   left: 50%;
-  bottom: 4.5rem;
+  bottom: 1.5rem;
   transform: translateX(-50%);
   z-index: 2500;
   background: var(--text-primary);
@@ -1574,7 +1497,7 @@ button, input, select, textarea {
 .main-footer {
   background: var(--bg-card);
   border-top: 1px solid var(--border-color);
-  padding: 2rem 1rem 4.75rem;
+  padding: 2rem 1rem 1.5rem;
   margin-top: 2rem;
 }
 
@@ -1582,7 +1505,7 @@ button, input, select, textarea {
   max-width: 1280px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: 1.5rem;
   margin-bottom: 1.5rem;
 }
@@ -1626,7 +1549,7 @@ button, input, select, textarea {
   color: var(--text-muted);
 }
 
-/* --- Mobile & Large Scale Reflow (320 CSS px & 200%) --- */
+/* --- Mobile Reflow (320 CSS px & 200% zoom) --- */
 @media (max-width: 640px) {
   .main-header {
     padding: 0.45rem 0.75rem;
@@ -1658,37 +1581,15 @@ button, input, select, textarea {
     border-radius: 0;
     border: none;
   }
-}
-
-html[data-large-scale="true"] .filter-controls {
-  grid-template-columns: 1fr;
-}
-
-html[data-large-scale="true"] .events-grid,
-html[data-large-scale="true"] .candidates-grid {
-  grid-template-columns: 1fr;
-}
-
-html[data-large-scale="true"] .modal-overlay {
-  padding: 0;
-}
-
-html[data-large-scale="true"] .modal-card {
-  height: 100dvh;
-  max-height: 100dvh;
-  border-radius: 0;
-}
-
-html[data-large-scale="true"] .modal-sticky-bar {
-  padding: 0.45rem 0.65rem;
-}
-
-html[data-large-scale="true"] .modal-close {
-  padding: 0.35rem 0.5rem;
-}
-
-html[data-large-scale="true"] .modal-body {
-  padding: 0.85rem 0.65rem 1.25rem;
+  .modal-sticky-bar {
+    padding: 0.45rem 0.65rem;
+  }
+  .modal-close {
+    padding: 0.35rem 0.5rem;
+  }
+  .modal-body {
+    padding: 0.85rem 0.65rem 1.25rem;
+  }
 }
 
 /* --- Reduced Motion --- */
